@@ -1,0 +1,47 @@
+digraph Snowflake {
+  graph [rankdir=LR, nodesep=0.45, ranksep=0.85, fontname="DejaVu Sans", fontsize=20,
+         bgcolor="white", pad=0.35, labelloc=t,
+         label="Olist Data Warehouse - Snowflake alternative (schema sf)"];
+  node [shape=plaintext, fontname="DejaVu Sans", fontsize=10];
+  edge [color="#546e7a", arrowsize=0.7, fontname="DejaVu Sans", fontsize=9, fontcolor="#37474f"];
+
+  DimCategory [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#2e7d32">
+    <TR><TD BGCOLOR="#2e7d32"><FONT COLOR="white"><B>sf.DimCategory</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#e8f5e9">CategoryKey (PK)</TD></TR>
+    <TR><TD ALIGN="LEFT">CategoryCode (UNIQUE)</TD></TR>
+    <TR><TD ALIGN="LEFT">CategoryEnglish (SCD Type 1)</TD></TR>
+    <TR><TD ALIGN="LEFT"><I>label stored once</I></TD></TR>
+  </TABLE>>];
+
+  DimProduct [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#2e7d32">
+    <TR><TD BGCOLOR="#2e7d32"><FONT COLOR="white"><B>sf.DimProduct</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#e8f5e9">ProductKey (PK, reuses dw.ProductKey)</TD></TR>
+    <TR><TD ALIGN="LEFT">ProductID (UNIQUE)</TD></TR>
+    <TR><TD ALIGN="LEFT">CategoryKey (FK)</TD></TR>
+    <TR><TD ALIGN="LEFT">Weight, Length, Height, Width</TD></TR>
+    <TR><TD ALIGN="LEFT"><I>no category text here</I></TD></TR>
+  </TABLE>>];
+
+  vwFactSales [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#b71c1c">
+    <TR><TD BGCOLOR="#b71c1c"><FONT COLOR="white"><B>sf.vwFactSales (view)</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#ffebee">same rows as dw.FactSales</TD></TR>
+    <TR><TD ALIGN="LEFT">ProductKey, CategoryKey, CategoryCode</TD></TR>
+    <TR><TD ALIGN="LEFT">ItemSalesAmount, FreightAmount</TD></TR>
+    <TR><TD ALIGN="LEFT">Quantity, IsTestData</TD></TR>
+  </TABLE>>];
+
+  SharedDims [shape=box, style="rounded,filled", fillcolor="#eceff1", color="#78909c",
+    label="Shared with the star:\ndw.DimDate\ndw.DimCustomer\ndw.DimSeller\ndw.DimDeliveryLocation"];
+
+  StarSide [shape=box, style="rounded,dashed", color="#90a4ae", fontsize=9,
+    label="Star (dw):\nProductKey -> ProductID\n+ CategoryCode, CategoryEnglish\non every product row"];
+
+  DimCategory -> DimProduct [label=" 1 : N  CategoryKey"];
+  DimProduct  -> vwFactSales [label=" 1 : N  ProductKey"];
+  DimCategory -> vwFactSales [label=" join through the product ", style=dashed];
+  SharedDims  -> vwFactSales [label=" keys ", style=dotted];
+  DimProduct  -> StarSide [style=invis];
+
+  { rank=same; DimProduct; SharedDims; }
+  { rank=same; vwFactSales; StarSide; }
+}
